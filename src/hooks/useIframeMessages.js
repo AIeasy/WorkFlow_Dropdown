@@ -3,25 +3,34 @@ import { useState, useEffect } from 'react'
 /**
  * Custom hook to handle iframe messages from parent window
  * @param {Function} onDataReceived - Callback function called when data is received
- * @returns {Object} - Object containing originalData and setFormValues function
+ * @returns {Object} - Object containing dropdownData array
  */
 export function useIframeMessages(onDataReceived) {
-  const [originalData, setOriginalData] = useState(null)
+  const [dropdownData, setDropdownData] = useState(null)
 
   useEffect(() => {
     const handleMessage = (event) => {
       const data = event.data
 
-      if (
+      // Handle new format with messages and data array
+      if (data?.data && Array.isArray(data.data)) {
+        setDropdownData(data.data)
+        console.log("Received dropdown data:", data.data)
+        
+        // Call callback if provided
+        if (onDataReceived) {
+          onDataReceived(data.data)
+        }
+      }
+      // Legacy support for old format
+      else if (
         data?.type === "ui_component_render" &&
         data?.source === "agentos" &&
         data?.payload?.columns &&
         data?.payload?.rows
       ) {
-        setOriginalData(data.payload)
+        setDropdownData(data.payload)
         console.log("Received data:", data.payload)
-        console.log("Columns:", data.payload.columns)
-        console.log("Rows:", data.payload.rows)
         
         // Initialize form values from first row
         if (data.payload.rows && data.payload.rows.length > 0) {
@@ -55,6 +64,6 @@ export function useIframeMessages(onDataReceived) {
     }
   }, [onDataReceived])
 
-  return { originalData }
+  return { dropdownData }
 }
 
