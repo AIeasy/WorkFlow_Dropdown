@@ -6,43 +6,48 @@ function App() {
   const [count, setCount] = useState(0)
   const [message, setMessage] = useState("Sample user message from iframe")
   const [formValues, setFormValues] = useState({})
+  const [selectedValue, setSelectedValue] = useState('')
 
   // Use custom hook to handle iframe messages
   const { originalData } = useIframeMessages((initialValues) => {
     setFormValues(initialValues)
   })
 
-  const sendMessageToParent = () => {
-    // Sample LLM payload
-    const llmPayload = {
-      action: "user_response",
-      timestamp: new Date().toISOString(),
-      data: {
-        selectedOption: "Option 1",
-        userInput: message,
-        metadata: {
-          source: "iframe_component",
-          version: "1.0.0"
-        }
-      }
-    };
+  // Default dropdown options - can be customized
+  const dropdownOptions = [
+    { value: 'option1', label: 'Option 1' },
+    { value: 'option2', label: 'Option 2' },
+    { value: 'option3', label: 'Option 3' },
+    { value: 'option4', label: 'Option 4' }
+  ]
 
-    // Send message to parent
-    window.parent.postMessage(
-      {
-        type: "ui_component_user_message",
-        message: message,
-        llmMessage: JSON.stringify(llmPayload)
-      },
-      "*"
-    );
+  const handleDropdownSubmit = () => {
+    if (selectedValue) {
+      // Send dropdown selection to parent
+      window.parent.postMessage(
+        {
+          type: "ui_component_user_message",
+          message: JSON.stringify({ dropdownSelection: selectedValue }),
+          llmMessage: JSON.stringify({
+            action: "dropdown_submission",
+            timestamp: new Date().toISOString(),
+            data: {
+              selectedValue: selectedValue,
+              metadata: {
+                source: "iframe_component",
+                version: "1.0.0"
+              }
+            }
+          })
+        },
+        "*"
+      );
+      console.log("Dropdown selection submitted:", selectedValue);
+    } else {
+      alert("Please select an option before submitting");
+    }
+  }
 
-    console.log("Message sent to parent:", {
-      type: "ui_component_user_message",
-      message: message,
-      llmMessage: llmPayload
-    });
-  };
 
   const sendFormDataToParent = () => {
     // Create LLM payload with form data
@@ -79,6 +84,36 @@ function App() {
   return (
     <>
       <div>
+        {/* Dropdown Selection Component */}
+        <div className="dropdown-section">
+          <div className="dropdown-container">
+            <label htmlFor="main-dropdown" className="dropdown-label">
+              Select an option:
+            </label>
+            <select
+              id="main-dropdown"
+              value={selectedValue}
+              onChange={(e) => setSelectedValue(e.target.value)}
+              className="dropdown-select"
+            >
+              <option value="">-- Please select an option --</option>
+              {dropdownOptions.map((option, index) => (
+                <option key={index} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={handleDropdownSubmit}
+              className="dropdown-submit-button"
+              disabled={!selectedValue}
+            >
+              Submit
+            </button>
+          </div>
+        </div>
+
         {originalData && originalData.columns && originalData.rows && originalData.rows.length > 0 && (
           <div className="data-display">
             <form onSubmit={(e) => {
